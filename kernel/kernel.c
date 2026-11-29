@@ -50,12 +50,29 @@ static void text(int x,int y,const char*s,uint32_t c,int scale){
 #define COSMOS_MINIMAL_VMWARE_BOOT 1
 
 static int light_mode=0;
+static int bread_wallpaper=0;
 static int settings_page=0;
 /* Keep retired installer code buildable, but never launch it on startup. */
 static int installer_open=0;
 static int installer_step=0;
 static void background(void){
- if(light_mode){
+ if(bread_wallpaper){
+  for(uint64_t y=0;y<sh;y++)for(uint64_t x=0;x<sw;x++){
+   unsigned v=(unsigned)(y*18/sh);
+   pixel((int)x,(int)y,0xFF000000u|((unsigned)(250-v/3)<<16)|((unsigned)(232-v/2)<<8)|(190u-v));
+  }
+  /* A large golden loaf with a soft crust and three scoring marks. */
+  int cx=(int)sw/2,cy=(int)sh/2;
+  aa_circle(cx-120,cy+25,105,0xFFB96B2E);
+  aa_circle(cx+120,cy+25,105,0xFFB96B2E);
+  roundrect(cx-220,cy-78,440,210,0xFFE5A04A);
+  roundrect(cx-202,cy-62,404,178,0xFFF4C477);
+  for(int i=-1;i<=1;i++){
+   int sx=cx+i*105;
+   for(int k=0;k<5;k++)rect(sx-25+k*3,cy-43+k*2,4,65-k*4,0xFFC98243);
+  }
+  text(cx-72,cy+165,"BREAD WALLPAPER",0xFF80502E,1);
+ }else if(light_mode){
   /* Light theme: soft dawn sky, warm sun, and layered hills. */
   for(uint64_t y=0;y<sh;y++){
    uint32_t r=248-(uint32_t)(y*25/sh),g=246-(uint32_t)(y*12/sh),b=255-(uint32_t)(y*2/sh);
@@ -182,7 +199,9 @@ static void draw_window(void){
   text(x+36,y+234,"TIME ZONE",light_mode?0xFF20243A:0xFFFFFFFF,1);
   roundrect(x+20,y+273,w-40,48,light_mode?0xFFE6EAF3:0xFF302E49);
   text(x+36,y+293,"KEYBOARD LAYOUT",light_mode?0xFF20243A:0xFFFFFFFF,1);
-  text(x+20,y+350,"Options UI added; saving preferences needs persistent storage.",light_mode?0xFF626B80:0xFFBEB9DD,1);
+  roundrect(x+20,y+332,w-40,48,light_mode?0xFFFFE3B8:0xFF493323);
+  text(x+36,y+352,bread_wallpaper?"WALLPAPER: BREAD (SELECTED)":"WALLPAPER: COSMOS / BREAD",light_mode?0xFF70451F:0xFFFFE1B0,1);
+  text(x+20,y+398,"Options UI added; saving preferences needs persistent storage.",light_mode?0xFF626B80:0xFFBEB9DD,1);
  }else if(win==5){
   text(x+24,y+68,"CALENDAR",0xFFE4E1FF,2);
   text(x+24,y+105,"YOUR SCHEDULE",0xFFBEB9DD,1);
@@ -417,6 +436,7 @@ static void handle_click(int x,int y){
   else if(win==4&&x>=wx+20&&x<wx+w-20&&y>=wy+155&&y<=wy+203){settings_page=1;}
   else if(win==4&&x>=wx+20&&x<wx+w-20&&y>=wy+214&&y<=wy+262){settings_page=2;}
   else if(win==4&&x>=wx+20&&x<wx+w-20&&y>=wy+273&&y<=wy+321){settings_page=3;}
+  else if(win==4&&x>=wx+20&&x<wx+w-20&&y>=wy+332&&y<=wy+380){bread_wallpaper=!bread_wallpaper;desktop_cache_valid=0;cached_window_visible=0;}
   else if(win==6&&y>=wy+100&&y<wy+141){win=7;window_x=-1;window_y=-1;}
  }
 }
