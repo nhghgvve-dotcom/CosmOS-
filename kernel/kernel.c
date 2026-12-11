@@ -109,13 +109,13 @@ static void icon(int x,int y,int kind){
   aa_circle(x+19,y+17,14,0xFF6F67C9);rect(x+12,y+9,3,19,0xFFFFFFFF);rect(x+23,y+9,3,19,0xFFFFFFFF);rect(x+11,y+19,17,3,0xFFFFFFFF);
  }
 }
+#include "tablet_ui.h"
 static int win=0, mouse_x=100,mouse_y=100, left_down=0, mouse_enabled=0, keyboard_selection=0;
 static int vm_detected=0;
 static int storage_count=0;
 static int partition_count=0;
 static int fat32_count=0;
 static cosmos_fat32_volume fat32_volume;
-#include "tablet_ui.h"
 static int detect_virtual_machine(void){
  uint32_t a=1,b=0,c=0,d=0;
  __asm__ volatile("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
