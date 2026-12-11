@@ -10,6 +10,7 @@
 #include "http.h"
 #include "stack.h"
 #include "apps.h"
+#include "touch.h"
 
 /* CosmOS kernel framebuffer + first native desktop shell.
    This is freestanding kernel code: no hosted browser/HTML runtime yet. */
@@ -52,6 +53,7 @@ static void text(int x,int y,const char*s,uint32_t c,int scale){
 static int light_mode=0;
 static int bread_wallpaper=0;
 static int settings_page=0;
+static int tablet_home_enabled=1;
 /* Keep retired installer code buildable, but never launch it on startup. */
 static int installer_open=0;
 static int installer_step=0;
@@ -108,6 +110,8 @@ static void icon(int x,int y,int kind){
   aa_circle(x+19,y+17,14,0xFF6F67C9);rect(x+12,y+9,3,19,0xFFFFFFFF);rect(x+23,y+9,3,19,0xFFFFFFFF);rect(x+11,y+19,17,3,0xFFFFFFFF);
  }
 }
+#include "tablet_ui.h"
+#include "html.h"
 static int win=0, mouse_x=100,mouse_y=100, left_down=0, mouse_enabled=0, keyboard_selection=0;
 static int vm_detected=0;
 static int storage_count=0;
@@ -177,12 +181,18 @@ static void draw_window(void){
   roundrect(x+15,y+61,w-30,34,light_mode?0xFFE2E7F0:0xFF29283E);
   text(x+27,y+73,"COSMOSTAR  |  ADDRESS BAR",light_mode?0xFF30364A:0xFFBEB9DD,1);
   roundrect(x+15,y+105,w-30,h-122,light_mode?0xFFEFF2F8:0xFF242338);
-  text(x+34,y+133,"COSMOSTAR",0xFF8B7CE0,3);
-  text(x+34,y+177,"WEB BROWSER",light_mode?0xFF30364A:0xFFBEB9DD,1);
-  roundrect(x+34,y+205,w-68,38,light_mode?0xFFFFFFFF:0xFF35324F);
-  text(x+48,y+219,"https://www.google.com",light_mode?0xFF30364A:0xFFBEB9DD,1);
-  text(x+34,y+270,"A real web engine is not installed yet.",light_mode?0xFF9A5B28:0xFFFFD18A,1);
-  text(x+34,y+302,"Networking, HTTPS, and page rendering are still needed.",light_mode?0xFF626B80:0xFFBEB9DD,1);
+  text(x+34,y+119,"https://start.cosmos/",0xFF8B7CE0,1);
+  rect(x+30,y+145,w-60,1,0xFF51436F);
+  const char *html_demo =
+   "<html><head><title>Welcome to CosmOS</title></head><body>"
+   "<h1>Welcome to CosmoStar</h1>"
+   "<p>Your tablet. Your universe.</p>"
+   "<p>This page is being parsed from HTML and drawn by the native CosmOS renderer.</p>"
+   "<p>Next milestones: CSS layout, links, JavaScript, HTTPS and live network requests.</p>"
+   "<a href='https://example.com'>Example link (not clickable yet)</a>"
+   "</body></html>";
+  cosmos_html_render(html_demo,sizeof(html_demo)-1,x+34,y+164,w-68,h-190);
+  text(x+34,y+h-34,"HTML TEXT RENDERER: LOCAL DEMO  |  LIVE WEB ENGINE IN DEVELOPMENT",0xFFFFD18A,1);
  }else if(win==3){
   roundrect(x+15,y+62,125,h-80,0xFF242338);
   text(x+29,y+80,"NOTES",0xFFE4E1FF,2);
@@ -349,6 +359,7 @@ static void restore_cached_rect(int x,int y,int w,int h){
 }
 static void draw_desktop_base(void){
  background();
+ if(tablet_home_enabled){draw_tablet_home();return;}
  /* Futuristic CosmOS space desktop with a translucent vertical dock. */
  /* Modern translucent menu bar with original CosmOS branding. */
  rect(0,0,(int)sw,30,light_mode?0xEAF7F8FC:0xE6111228);
@@ -421,6 +432,18 @@ static int read_aux(uint8_t*v){for(int i=0;i<100000;i++){uint8_t s=inb(0x64);if(
 static int mouse_cmd(uint8_t c){uint8_t r;if(!wait_empty())return 0;outb(0x64,0xD4);if(!wait_empty())return 0;outb(0x60,c);return read_aux(&r)&&r==0xFA;}
 static int mouse_init(void){if(!wait_empty())return 0;outb(0x64,0xA8);if(!wait_empty())return 0;outb(0x64,0x20);uint8_t cfg=0;for(int i=0;i<100000;i++){if(inb(0x64)&1){cfg=inb(0x60);break;}pause_cpu();}cfg&=(uint8_t)~0x22;if(!wait_empty())return 0;outb(0x64,0x60);if(!wait_empty())return 0;outb(0x60,cfg);return mouse_cmd(0xF6)&&mouse_cmd(0xF4);}
 static void handle_click(int x,int y){
+ if(tablet_home_enabled&&x<112&&y>=76){
+  int n=(y-76)/64;
+  if(n==0)win=0;
+  else if(n==1)win=2;
+  else if(n==2)win=3;
+  else if(n==3)win=7;
+  else if(n==4)win=1;
+  else if(n==5)win=6;
+  else if(n==6)win=5;
+  else if(n==7)win=4;
+  if(n>=0&&n<8){window_x=-1;window_y=-1;window_dragging=0;return;}
+ }
  int dockh=6*74+18;if(dockh>(int)sh-45)dockh=(int)sh-45;
  int dx=8,dy=((int)sh-dockh)/2;
  if(x>=dx+13&&x<dx+51&&y>=dy+9&&y<dy+9+6*74){
@@ -442,7 +465,33 @@ static void handle_click(int x,int y){
 }
 static void event_loop(void){
  uint8_t p[3];int n=0;
+ int touch_active=0;uint8_t active_touch_id=0;
  for(;;){
+  /* Unified touch events feed the same pointer/click/drag path as a mouse.
+     USB HID or I2C-HID drivers submit normalized contacts to touch.h. */
+  cosmos_touch_event te;
+  while(cosmos_touch_read(&te)){
+   if(te.phase==COSMOS_TOUCH_DOWN){
+    touch_active=1;active_touch_id=te.contact_id;cursor_erase();tip_erase();
+    cosmos_touch_to_screen(te.x,te.y,&mouse_x,&mouse_y,sw,sh);
+    left_down=1;handle_click(mouse_x,mouse_y);draw_desktop();cursor_draw();
+   }else if(touch_active&&te.contact_id==active_touch_id&&te.phase==COSMOS_TOUCH_MOVE){
+    cursor_erase();tip_erase();
+    cosmos_touch_to_screen(te.x,te.y,&mouse_x,&mouse_y,sw,sh);
+    if(window_dragging&&win){
+     int ww,wh,wx,wy;window_bounds(&wx,&wy,&ww,&wh);
+     window_x=mouse_x-window_drag_dx;window_y=mouse_y-window_drag_dy;
+     if(window_x<0)window_x=0;if(window_y<30)window_y=30;
+     if(window_x>(int)sw-ww)window_x=(int)sw-ww;
+     if(window_y>(int)sh-40)window_y=(int)sh-40;
+     draw_desktop();
+    }
+    cursor_draw();
+   }else if(touch_active&&te.contact_id==active_touch_id&&
+            (te.phase==COSMOS_TOUCH_UP||te.phase==COSMOS_TOUCH_CANCEL)){
+    touch_active=0;left_down=0;window_dragging=0;
+   }
+  }
   uint8_t status=inb(0x64);
   if(!(status&1)){
 #if !COSMOS_MINIMAL_VMWARE_BOOT

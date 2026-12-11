@@ -1,0 +1,35 @@
+name: Build CosmOS Tablet Edition VM Preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ tablet-edition ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-vm-preview:
+    name: Build x86-64 UEFI VM preview
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout tablet-edition
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git make gcc binutils xorriso nasm mtools autoconf automake clang lld llvm python3-pil fonts-dejavu-core
+
+      - name: Build UEFI ISO
+        run: |
+          chmod +x build.sh
+          ./build.sh
+
+      - name: Upload VM preview ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: CosmoTab-VM-Preview
+          path: build/CosmOS.iso
+          if-no-files-found: error
+          retention-days: 14
