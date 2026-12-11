@@ -30,12 +30,12 @@ static void draw_tablet_home(void) {
 
     /* App navigation rail inspired by the supplied concept. */
     roundrect(12,66,88,(int)sh-90,light_mode?0xDDE8EDF6:0xB51A1D38);
-    const char *nav[7]={"HOME","BROWSE","NOTES","CONNECT","LIBRARY","STUDIO","SETTINGS"};
-    for(int i=0;i<7;i++){
-        int yy=78+i*74;
+    const char *nav[8]={"HOME","BROWSE","NOTES","CONNECT","LIBRARY","STUDIO","CALENDAR","SETTINGS"};
+    for(int i=0;i<8;i++){
+        int yy=76+i*64;
         if(i==0)roundrect(19,yy,74,62,light_mode?0xFFCCD9F2:0xFF393657);
-        icon(37,yy+3,i==0?0:(i==1?1:(i==2?2:(i==6?3:(i==4?0:5)))));
-        text(23,yy+43,nav[i],i==0?fg:muted,1);
+        icon(37,yy+1,i==0?0:(i==1?1:(i==2?2:(i==7?3:(i==4?0:5)))));
+        text(23,yy+39,nav[i],i==0?fg:muted,1);
     }
     text(25,(int)sh-48,"ALL APPS",muted,1);
 
