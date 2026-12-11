@@ -60,6 +60,7 @@ static int cosmos_html_parse(const char *src,size_t len,cosmos_html_document *ou
     if(!src||!out)return 0;
     for(size_t i=0;i<sizeof(*out);i++)((uint8_t*)out)[i]=0;
     size_t i=0;
+    cosmos_html_kind active_kind=COSMOS_HTML_TEXT;
     while(i<len&&out->count<COSMOS_HTML_MAX_NODES) {
         if(src[i]=='<') {
             size_t end=i+1;while(end<len&&src[end]!='>')end++;
@@ -79,17 +80,17 @@ static int cosmos_html_parse(const char *src,size_t len,cosmos_html_document *ou
             } else if(!closing&&cosmos_html_name_eq(src+p,q-p,"br")) {
                 cosmos_html_add(out,COSMOS_HTML_BREAK,"",0);
             } else if(!closing&&cosmos_html_name_eq(src+p,q-p,"h1")) {
-                /* Heading style is applied to the following text node. */
-                cosmos_html_add(out,COSMOS_HTML_HEADING,"",0);
+                active_kind=COSMOS_HTML_HEADING;
             } else if(!closing&&cosmos_html_name_eq(src+p,q-p,"p")) {
-                cosmos_html_add(out,COSMOS_HTML_PARAGRAPH,"",0);
+                active_kind=COSMOS_HTML_PARAGRAPH;
             } else if(!closing&&cosmos_html_name_eq(src+p,q-p,"a")) {
-                cosmos_html_add(out,COSMOS_HTML_LINK,"",0);
+                active_kind=COSMOS_HTML_LINK;
             } else if(closing&&
                 (cosmos_html_name_eq(src+p,q-p,"p")||
                  cosmos_html_name_eq(src+p,q-p,"h1")||
                  cosmos_html_name_eq(src+p,q-p,"a"))) {
                 cosmos_html_add(out,COSMOS_HTML_BREAK,"",0);
+                active_kind=COSMOS_HTML_TEXT;
             }
             i=end+1;
         } else {
@@ -105,7 +106,7 @@ static int cosmos_html_parse(const char *src,size_t len,cosmos_html_document *ou
                 } else buf[n++]=src[k++];
             }
             buf[n]=0;
-            if(n)cosmos_html_add(out,COSMOS_HTML_TEXT,buf,n);
+            if(n)cosmos_html_add(out,active_kind,buf,n);
             i=end;
         }
     }
