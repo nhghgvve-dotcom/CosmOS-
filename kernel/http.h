@@ -19,6 +19,7 @@ typedef struct {
  int chunked;
  int connection_close;
  char content_type[96];
+ char location[256];
 } cosmos_http_response;
 
 static int cosmos_http_equal_ci(const char *a,const char *b,size_t n) {
@@ -65,6 +66,10 @@ static int cosmos_http_parse_response(const uint8_t *p,size_t n,cosmos_http_resp
    if(vn>=7&&cosmos_http_equal_ci((const char*)p+v,"chunked",7))out->chunked=1;
   }else if(kn==10&&cosmos_http_equal_ci((const char*)p+pos,"Connection",10)){
    if(vn==5&&cosmos_http_equal_ci((const char*)p+v,"close",5))out->connection_close=1;
+  }else if(kn==8&&cosmos_http_equal_ci((const char*)p+pos,"Location",8)){
+   size_t copy=vn<sizeof(out->location)-1?vn:sizeof(out->location)-1;
+   for(size_t j=0;j<copy;j++)out->location[j]=(char)p[v+j];
+   out->location[copy]=0;
   }else if(kn==12&&cosmos_http_equal_ci((const char*)p+pos,"Content-Type",12)){
    size_t copy=vn<sizeof(out->content_type)-1?vn:sizeof(out->content_type)-1;
    for(size_t j=0;j<copy;j++)out->content_type[j]=(char)p[v+j];
