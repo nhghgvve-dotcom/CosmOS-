@@ -114,4 +114,63 @@ static int cosmos_url_parse(const char *s,size_t n,cosmos_url *out) {
  else {size_t pe=end;while(pe<n&&s[pe]!='#')pe++;out->path=s+end;out->path_length=pe-end;}
  return 1;
 }
+
+/* Build a bounded HTTP/1.1 GET request. The caller must establish TCP and
+   use TLS for https:// URLs before sending these bytes. */
+static size_t cosmos_http_build_get(uint8_t *out,size_t capacity,
+ const cosmos_url *url) {
+ if(!out||!url||!url->host||!url->path||!url->host_length||
+    !url->path_length)return 0;
+ static const char prefix[]="GET ";
+ static const char version[]=" HTTP/1.1\r\nHost: ";
+ static const char tail[]="\r\nAccept: text/html,application/xhtml+xml,*/*\r\nUser-Agent: CosmOS/0.1\r\nConnection: close\r\n\r\n";
+ size_t need=(sizeof(prefix)-1)+url->path_length+(sizeof(version)-1)+
+             url->host_length+(sizeof(tail)-1);
+ if(need>capacity)return 0;
+ size_t n=0;
+ for(size_t i=0;i<sizeof(prefix)-1;i++)out[n++]=(uint8_t)prefix[i];
+ for(size_t i=0;i<url->path_length;i++)out[n++]=(uint8_t)url->path[i];
+ for(size_t i=0;i<sizeof(version)-1;i++)out[n++]=(uint8_t)version[i];
+ for(size_t i=0;i<url->host_length;i++)out[n++]=(uint8_t)url->host[i];
+ for(size_t i=0;i<sizeof(tail)-1;i++)out[n++]=(uint8_t)tail[i];
+ return n;
+}
+
+/* Decode a complete chunked transfer body into caller-owned storage.
+   Returns decoded length, or 0 for incomplete/malformed input or overflow. */
+static size_t cosmos_http_decode_chunked(const uint8_t *input,size_t length,
+ uint8_t *output,size_t capacity) {
+ if(!input||!output||!length)return 0;
+ size_t in=0,out=0;
+ for(;;){
+  size_t line=cosmos_http_find_crlf(input,length,in);
+  if(line==length||line==in)return 0;
+  size_t chunk=0;int digits=0;
+  for(size_t i=in;i<line&&input[i]!=';';i++){
+   uint8_t ch=input[i];unsigned v;
+   if(ch>='0'&&ch<='9')v=ch-'0';
+   else if(ch>='a'&&ch<='f')v=ch-'a'+10;
+   else if(ch>='A'&&ch<='F')v=ch-'A'+10;
+   else return 0;
+   if(chunk>((size_t)-1-v)/16u)return 0;
+   chunk=chunk*16u+v;digits=1;
+  }
+  if(!digits)return 0;
+  in=line+2;
+  if(chunk==0){
+   for(;;){
+    size_t end=cosmos_http_find_crlf(input,length,in);
+    if(end==length)return 0;
+    if(end==in)return out;
+    in=end+2;
+   }
+  }
+  if(chunk>capacity-out||chunk>length-in||length-in-chunk<2)return 0;
+  for(size_t i=0;i<chunk;i++)output[out++]=input[in+i];
+  in+=chunk;
+  if(input[in]!='\r'||input[in+1]!='\n')return 0;
+  in+=2;
+ }
+}
+
 #endif
