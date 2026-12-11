@@ -52,6 +52,7 @@ static void text(int x,int y,const char*s,uint32_t c,int scale){
 static int light_mode=0;
 static int bread_wallpaper=0;
 static int settings_page=0;
+static int tablet_home_enabled=1;
 /* Keep retired installer code buildable, but never launch it on startup. */
 static int installer_open=0;
 static int installer_step=0;
@@ -114,6 +115,7 @@ static int storage_count=0;
 static int partition_count=0;
 static int fat32_count=0;
 static cosmos_fat32_volume fat32_volume;
+#include "tablet_ui.h"
 static int detect_virtual_machine(void){
  uint32_t a=1,b=0,c=0,d=0;
  __asm__ volatile("cpuid" : "+a"(a), "=b"(b), "=c"(c), "=d"(d));
@@ -349,6 +351,7 @@ static void restore_cached_rect(int x,int y,int w,int h){
 }
 static void draw_desktop_base(void){
  background();
+ if(tablet_home_enabled){draw_tablet_home();return;}
  /* Futuristic CosmOS space desktop with a translucent vertical dock. */
  /* Modern translucent menu bar with original CosmOS branding. */
  rect(0,0,(int)sw,30,light_mode?0xEAF7F8FC:0xE6111228);
@@ -421,6 +424,18 @@ static int read_aux(uint8_t*v){for(int i=0;i<100000;i++){uint8_t s=inb(0x64);if(
 static int mouse_cmd(uint8_t c){uint8_t r;if(!wait_empty())return 0;outb(0x64,0xD4);if(!wait_empty())return 0;outb(0x60,c);return read_aux(&r)&&r==0xFA;}
 static int mouse_init(void){if(!wait_empty())return 0;outb(0x64,0xA8);if(!wait_empty())return 0;outb(0x64,0x20);uint8_t cfg=0;for(int i=0;i<100000;i++){if(inb(0x64)&1){cfg=inb(0x60);break;}pause_cpu();}cfg&=(uint8_t)~0x22;if(!wait_empty())return 0;outb(0x64,0x60);if(!wait_empty())return 0;outb(0x60,cfg);return mouse_cmd(0xF6)&&mouse_cmd(0xF4);}
 static void handle_click(int x,int y){
+ if(tablet_home_enabled&&x<112&&y>=76){
+  int n=(y-76)/64;
+  if(n==0)win=0;
+  else if(n==1)win=2;
+  else if(n==2)win=3;
+  else if(n==3)win=7;
+  else if(n==4)win=1;
+  else if(n==5)win=6;
+  else if(n==6)win=5;
+  else if(n==7)win=4;
+  if(n>=0&&n<8){window_x=-1;window_y=-1;window_dragging=0;return;}
+ }
  int dockh=6*74+18;if(dockh>(int)sh-45)dockh=(int)sh-45;
  int dx=8,dy=((int)sh-dockh)/2;
  if(x>=dx+13&&x<dx+51&&y>=dy+9&&y<dy+9+6*74){
