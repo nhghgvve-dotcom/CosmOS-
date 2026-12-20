@@ -174,15 +174,55 @@ static void draw_window(void){
   roundrect(x+407,y+105,118,82,0xFF302E49);
   text(x+160,y+205,"No files yet",0xFFBEB9DD,1);
  }else if(win==2){
-  roundrect(x+15,y+61,w-30,34,light_mode?0xFFE2E7F0:0xFF29283E);
-  text(x+27,y+73,"COSMOSTAR  |  ADDRESS BAR",light_mode?0xFF30364A:0xFFBEB9DD,1);
-  roundrect(x+15,y+105,w-30,h-122,light_mode?0xFFEFF2F8:0xFF242338);
-  text(x+34,y+133,"COSMOSTAR",0xFF8B7CE0,3);
-  text(x+34,y+177,"WEB BROWSER",light_mode?0xFF30364A:0xFFBEB9DD,1);
-  roundrect(x+34,y+205,w-68,38,light_mode?0xFFFFFFFF:0xFF35324F);
-  text(x+48,y+219,"https://www.google.com",light_mode?0xFF30364A:0xFFBEB9DD,1);
-  text(x+34,y+270,"A real web engine is not installed yet.",light_mode?0xFF9A5B28:0xFFFFD18A,1);
-  text(x+34,y+302,"Networking, HTTPS, and page rendering are still needed.",light_mode?0xFF626B80:0xFFBEB9DD,1);
+  /* CosmoStar: Safari 26 / Tahoe-inspired native browser shell.
+     This is CosmOS framebuffer UI; remote HTML rendering is a separate
+     engine milestone and is deliberately not represented as working yet. */
+  const uint32_t chrome=light_mode?0xFFE9EBF1:0xFF292A36;
+  const uint32_t field=light_mode?0xFFDDE1E9:0xFF3A3B49;
+  const uint32_t fg=light_mode?0xFF252735:0xFFF2F2F7;
+  const uint32_t muted=light_mode?0xFF777D8D:0xFFB2B3C1;
+  const uint32_t page=light_mode?0xFFF4F5F8:0xFF20212A;
+  /* Safari-like toolbar with grouped navigation controls and smart search. */
+  roundrect(x+12,y+48,w-24,47,chrome);
+  aa_circle(x+31,y+71,10,light_mode?0xFFD3D7E1:0xFF424451);
+  text(x+25,y+65,"<",fg,1);
+  aa_circle(x+58,y+71,10,light_mode?0xFFD3D7E1:0xFF424451);
+  text(x+53,y+65,">",muted,1);
+  roundrect(x+83,y+56,w-230,30,field);
+  text(x+99,y+67,"Search or enter website name",muted,1);
+  roundrect(x+w-133,y+56,31,30,field);
+  text(x+w-124,y+67,"+",fg,1);
+  roundrect(x+w-94,y+56,31,30,field);
+  text(x+w-85,y+67,"...",fg,1);
+  /* Floating tab strip. */
+  roundrect(x+12,y+100,w-24,37,light_mode?0xFFEFF0F4:0xFF242530);
+  roundrect(x+22,y+105,176,27,field);
+  text(x+35,y+114,"Start Page",fg,1);
+  text(x+211,y+114,"+",muted,1);
+  /* Sidebar and page canvas. */
+  roundrect(x+12,y+142,150,h-154,chrome);
+  text(x+27,y+160,"FAVORITES",muted,1);
+  roundrect(x+20,y+181,134,31,field);
+  text(x+31,y+192,"Start Page",fg,1);
+  text(x+27,y+232,"TAB GROUPS",muted,1);
+  text(x+31,y+257,"Personal",fg,1);
+  roundrect(x+170,y+142,w-182,h-154,page);
+  text(x+w/2-78,y+202,"Good to see you.",fg,2);
+  text(x+w/2-48,y+235,"FAVORITES",muted,1);
+  int cardw=(w-250)/4;if(cardw>116)cardw=116;if(cardw<64)cardw=64;
+  int gap=12;int total=4*cardw+3*gap;int sx=x+170+((w-182)-total)/2;
+  const char *fav[4]={"Google","YouTube","GitHub","Wikipedia"};
+  const char *marks[4]={"G","Y","GH","W"};
+  for(int i=0;i<4;i++){
+   int cx=sx+i*(cardw+gap);
+   roundrect(cx,y+258,cardw,78,chrome);
+   aa_circle(cx+cardw/2,y+282,13,light_mode?0xFFD7DCE8:0xFF424354);
+   text(cx+cardw/2-8,y+276,marks[i],fg,1);
+   text(cx+cardw/2-20,y+310,fav[i],fg,1);
+  }
+  roundrect(x+190,y+h-105,w-222,48,chrome);
+  text(x+207,y+h-87,"CosmoStar is ready for its web engine.",fg,1);
+  text(x+207,y+h-68,"Safari-inspired interface  |  HTML / HTTPS engine not connected",muted,1);
  }else if(win==3){
   roundrect(x+15,y+62,125,h-80,0xFF242338);
   text(x+29,y+80,"NOTES",0xFFE4E1FF,2);
