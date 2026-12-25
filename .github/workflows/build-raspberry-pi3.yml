@@ -11,13 +11,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install AArch64 cross compiler
-        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu zip
-      - name: Build Pi 3 image
+      - name: Install AArch64 tools and image utilities
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu zip dosfstools fdisk util-linux git
+      - name: Build bootable Pi 3 SD-card image
         run: bash raspberry-pi3/build.sh
-      - name: Upload boot files
+      - name: Upload flashable image
         uses: actions/upload-artifact@v4
         with:
-          name: CosmOS-RaspberryPi3-ARM64
-          path: build/raspberry-pi3/CosmOS-RaspberryPi3-ARM64.zip
+          name: CosmOS-RaspberryPi3-ARM64-SD-Image
+          path: |
+            build/raspberry-pi3/CosmOS-RaspberryPi3-ARM64.img
+            build/raspberry-pi3/CosmOS-RaspberryPi3-ARM64.zip
           if-no-files-found: error
