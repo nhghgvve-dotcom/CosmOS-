@@ -1,0 +1,23 @@
+name: Build CosmOS Raspberry Pi 3 ARM64
+on:
+  push:
+    branches: [main, raspberry-pi-3-arm64]
+    paths: ['raspberry-pi3/**', '.github/workflows/build-raspberry-pi3.yml']
+  pull_request:
+    paths: ['raspberry-pi3/**', '.github/workflows/build-raspberry-pi3.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install AArch64 cross compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu zip
+      - name: Build Pi 3 image
+        run: bash raspberry-pi3/build.sh
+      - name: Upload boot files
+        uses: actions/upload-artifact@v4
+        with:
+          name: CosmOS-RaspberryPi3-ARM64
+          path: build/raspberry-pi3/CosmOS-RaspberryPi3-ARM64.zip
+          if-no-files-found: error
