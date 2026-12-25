@@ -30,7 +30,7 @@ for file in bootcode.bin start.elf fixup.dat bcm2710-rpi-3-b.dtb; do
   cp "$FIRMWARE/boot/$file" "$STAGE/$file"
 done
 if [ -d "$FIRMWARE/boot/overlays" ]; then
-  cp -a "$FIRMWARE/boot/overlays" "$STAGE/overlays"
+  cp -r "$FIRMWARE/boot/overlays" "$STAGE/overlays"
 fi
 cp raspberry-pi3/config.txt "$STAGE/config.txt"
 cp "$OUT/kernel8.img" "$STAGE/kernel8.img"
@@ -67,7 +67,7 @@ done
 [ -b "$PART" ] || { echo "Partition device did not appear: $PART"; exit 1; }
 sudo mkfs.vfat -F 32 -n COSMOS "$PART"
 sudo mount "$PART" "$MOUNT"
-sudo cp -a "$STAGE/." "$MOUNT/"
+sudo cp -r "$STAGE/." "$MOUNT/"
 sync
 sudo umount "$MOUNT"
 sudo losetup -d "$LOOP"
